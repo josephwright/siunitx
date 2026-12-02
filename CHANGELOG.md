@@ -8,6 +8,10 @@ Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 
 ## [Unreleased]
 
+### Changed
+
+- Support `+=` syntax with L3 programming layer 2026-11-26 onward
+
 ## [v3.6.7] - 2026-11-06
 
 ### Fixed

@@ -623,6 +623,19 @@
     table-fixed-width .bool_set:N =
       \l_@@_fixed_width_bool
   }
+\IfExplAtLeastTF { 2026-11-26 }
+  {
+    \keys_define:nn { siunitx }
+      {
+        table-column-width .append_method:n =
+          {
+            \dim_add:Nn \l_@@_column_width_dim {#1}
+            \dim_compare:nNnT \l_@@_column_width_dim > \c_zero_dim
+              { \bool_set_true:N \l_@@_fixed_width_bool }
+          }
+      }
+  }
+  { }
 %    \end{macrocode}
 % \end{variable}
 %

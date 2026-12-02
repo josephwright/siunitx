@@ -912,6 +912,22 @@
   }
 \cs_new:Npn \@@_expression:n #1 { }
 \tl_new:N \l_@@_input_uncert_sign_tl
+\IfExplAtLeastTF { 2026-11-26 }
+  {
+    \keys_define:nn { siunitx }
+      {
+        input-uncertainty-signs .append_method:n =
+          {
+            \tl_put_right:Nn \l_@@_input_uncert_sign_tl {#1}
+            \tl_map_inline:nn {#1}
+              {
+                \tl_if_in:NnF \l_siunitx_number_input_sign_tl {##1}
+                  { \tl_put_right:Nn \l_siunitx_number_input_sign_tl {##1} }
+              }
+          }
+      }
+  }
+  { }
 %    \end{macrocode}
 % \end{macro}
 % \end{variable}
