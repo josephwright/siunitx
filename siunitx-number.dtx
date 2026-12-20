@@ -115,6 +115,15 @@
 %   \cs{empty}.
 % \end{function}
 %
+% \begin{function}{\siunitx_number_parse_output:nN}
+%   \begin{syntax}
+%     \cs{siunitx_number_parse_output:nN} \Arg{number} \meta{tl~var}
+%   \end{syntax}
+%   Like \cs{siunitx_number_parse:nN}, but also records any leading zeros
+%   to restore when \cs{siunitx_number_process:NN} processes this number.
+%   Use the two functions together in the same group.
+% \end{function}
+%
 % \begin{function}{\siunitx_number_process:NN, \siunitx_number_process:cc}
 %   \begin{syntax}
 %     \cs{siunitx_number_process:N} \meta{tl~var1} \meta{tl~var2}
@@ -543,6 +552,14 @@
 %   The standard setting is |false|.
 % \end{function}
 %
+% \begin{function}{retain-leading-zeros}
+%   \begin{syntax}
+%     |retain-leading-zeros| = |true|\verb"|"|false|
+%   \end{syntax}
+%   Retain non-significant zeros before the decimal marker for single
+%   numbers and \texttt{S} cells. The standard setting is |false|.
+% \end{function}
+%
 % \begin{function}{round-direction}
 %   \begin{syntax}
 %     |round-direction| = |down|\verb"|"|nearest|\verb"|"|up|
@@ -781,7 +798,7 @@
     \group_begin:
       \bool_if:NTF \l_siunitx_number_parse_bool
         {
-          \siunitx_number_parse:nN {#1} \l_@@_parsed_tl
+          \siunitx_number_parse_output:nN {#1} \l_@@_parsed_tl
           \tl_if_empty:NF \l_@@_parsed_tl
             {
               \siunitx_number_process:NN \l_@@_parsed_tl \l_@@_parsed_tl
@@ -1073,8 +1090,18 @@
 % \end{macro}
 % \end{macro}
 %
+% \begin{variable}{\l_@@_capture_leading_zeros_bool, \l_@@_leading_zeros_int}
+%   Track discarded leading zeros separately from the parsed number.
+%    \begin{macrocode}
+\bool_new:N \l_@@_capture_leading_zeros_bool
+\int_new:N \l_@@_leading_zeros_int
+%    \end{macrocode}
+% \end{variable}
+%
 % \begin{macro}{\siunitx_number_parse:nN, \siunitx_number_parse:VN}
+% \begin{macro}{\siunitx_number_parse_output:nN}
 % \begin{macro}{\@@_parse:nN}
+% \begin{macro}{\@@_parse_zero_count:nnnnnnn}
 %   After some initial set up, the parser expands the input and then replaces
 %   as far as possible tricky tokens with ones that can be handled using
 %   delimited arguments. To avoid multiple conditionals here, the parser is
@@ -1088,9 +1115,31 @@
       { \tl_clear:N #2 }
   }
 \cs_generate_variant:Nn \siunitx_number_parse:nN { V }
+\cs_new_protected:Npn \siunitx_number_parse_output:nN #1#2
+  {
+    \bool_set_eq:NN \l_@@_capture_leading_zeros_bool \l_@@_retain_leading_zeros_bool
+    \siunitx_number_parse:nN {#1} #2
+    \bool_set_false:N \l_@@_capture_leading_zeros_bool
+    \tl_if_empty:NTF #2
+      { \int_zero:N \l_@@_leading_zeros_int }
+      {
+        \int_compare:nNnT \l_@@_leading_zeros_int > 0
+          { \exp_after:wN \@@_parse_zero_count:nnnnnnn #2 }
+      }
+  }
+%    \end{macrocode}
+%   If the integer consists only of zeros, parsing already supplies one
+%   zero in the integer part. Restore only the other zeros.
+%    \begin{macrocode}
+\cs_new_protected:Npn \@@_parse_zero_count:nnnnnnn #1#2#3#4#5#6#7
+  {
+    \str_if_eq:nnT {#3} { 0 }
+      { \int_decr:N \l_@@_leading_zeros_int }
+  }
 \cs_new_protected:Npn \@@_parse:nN #1#2
   {
     \group_begin:
+      \int_zero:N \l_@@_leading_zeros_int
       \tl_clear:N \l_@@_parsed_tl
       \tl_clear:N \l_@@_uncert_tl
       \tl_clear:N \l_@@_uncert_types_tl
@@ -1119,10 +1168,24 @@
           \@@_parse_comparator:
           \@@_parse_check:
         }
-    \exp_args:NNNV \group_end:
-    \tl_set:Nn #2 \l_@@_parsed_tl
+      \bool_if:NTF \l_@@_capture_leading_zeros_bool
+        {
+          \use:e
+            {
+              \group_end:
+              \tl_set:Nn \exp_not:N #2 { \exp_not:V \l_@@_parsed_tl }
+              \int_set:Nn \exp_not:N \l_@@_leading_zeros_int
+                { \int_use:N \l_@@_leading_zeros_int }
+            }
+        }
+        {
+          \exp_args:NNNV \group_end:
+          \tl_set:Nn #2 \l_@@_parsed_tl
+        }
   }
 %    \end{macrocode}
+% \end{macro}
+% \end{macro}
 % \end{macro}
 % \end{macro}
 %
@@ -1687,7 +1750,15 @@
         \tl_put_right:Nn \l_@@_partial_tl {#4}
         \@@_parse_loop_main:NNNN #1 #2 \c_true_bool
       }
-      { \@@_parse_loop_main:NNNN #1 #2 \c_false_bool }
+      {
+        \bool_if:NT \l_@@_capture_leading_zeros_bool
+          {
+            \str_if_eq:eeT
+              { \token_to_str:N #1 } { \token_to_str:N \l_@@_parsed_tl }
+              { \int_incr:N \l_@@_leading_zeros_int }
+          }
+        \@@_parse_loop_main:NNNN #1 #2 \c_false_bool
+      }
   }
 %    \end{macrocode}
 %   When a decimal marker was found, move the integer part to the
@@ -2138,6 +2209,7 @@
 %     \l_@@_exponent_fixed_int     ,
 %     \l_@@_min_decimal_int        ,
 %     \l_@@_min_integer_int        ,
+%     \l_@@_retain_leading_zeros_bool ,
 %     \l_@@_round_dir_str          ,
 %     \l_@@_round_half_even_bool   ,
 %     \l_@@_round_mode_str         ,
@@ -2166,6 +2238,8 @@
       \l_@@_min_decimal_int ,
     minimum-integer-digits .int_set:N =
       \l_@@_min_integer_int ,
+    retain-leading-zeros .bool_set:N =
+      \l_@@_retain_leading_zeros_bool ,
     round-direction .choices:nn =
       { down , nearest , up }
       { \str_set_eq:NN \l_@@_round_dir_str \l_keys_choice_str } ,
@@ -2299,6 +2373,7 @@
         \@@_zero_decimal:NN #2 #2
         \@@_digits:NN #2 #2
       }
+    \int_zero:N \l_@@_leading_zeros_int
   }
 \cs_generate_variant:Nn \siunitx_number_process:NN { cc }
 \cs_new_protected:Npn \@@_process:nnnnnnnNN #1#2#3#4#5#6#7#8#9
@@ -2735,7 +2810,13 @@
   {
     \exp_not:n { {#1} {#2} }
     {
-      \@@_digits:nn \l_@@_min_integer_int {#3}
+      \prg_replicate:nn
+        {
+          \int_max:nn
+            { \l_@@_leading_zeros_int }
+            { \l_@@_min_integer_int - \tl_count:n {#3} }
+        }
+        { 0 }
       \exp_not:n {#3}
     }
     {
@@ -5048,6 +5129,7 @@
     print-zero-integer               = true                                   ,
     retain-explicit-decimal-marker   = false                                  ,
     retain-explicit-plus             = false                                  ,
+    retain-leading-zeros             = false                                  ,
     retain-negative-zero             = false                                  ,
     retain-zero-uncertainty          = false                                  ,
     round-direction                  = nearest                                ,

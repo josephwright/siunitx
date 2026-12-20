@@ -1,0 +1,84 @@
+\input{regression-test}
+\documentclass{article}
+\RequirePackage{siunitx}
+
+\ExplSyntaxOn
+\debug_on:n { check-declarations , deprecation }
+
+\tl_new:N \l_test_result_tl
+\box_new:N \l_test_output_box
+\box_new:N \l_test_reference_box
+\cs_new_protected:Npn \test_number:n #1
+  {
+    \siunitx_number_format:nN {#1} \l_test_result_tl
+    \TYPE { \tl_to_str:V \l_test_result_tl }
+  }
+\cs_new_protected:Npn \test_cell:nn #1#2
+  {
+    \group_begin:
+      \hbox_set:Nn \l_test_output_box
+        { \siunitx_cell_begin:w \ignorespaces #1 \siunitx_cell_end: }
+      \keys_set:nn { siunitx }
+        { retain-leading-zeros = false , minimum-integer-digits = #2 }
+      \hbox_set:Nn \l_test_reference_box
+        { \siunitx_cell_begin:w \ignorespaces #1 \siunitx_cell_end: }
+      \dim_compare:nNnTF
+        { \box_wd:N \l_test_output_box } = { \box_wd:N \l_test_reference_box }
+        { \TYPE { #1:~width~matches~the~padded~reference. } }
+        { \TYPE { #1:~width~differs~from~the~padded~reference. } }
+    \group_end:
+  }
+
+\START
+
+\TEST { Leading~zeros~with~a~decimal~comma }
+  {
+    \keys_set:nn { siunitx } { output-decimal-marker = {,} }
+    \test_number:n { 0000.0001 }
+    \test_number:n { 01.0001 }
+    \keys_set:nn { siunitx } { retain-leading-zeros }
+    \test_number:n { 0000.0001 }
+    \test_number:n { 01.0001 }
+    \test_number:n { 1.0001 }
+    \test_number:n { .0001 }
+    \test_number:n { 000 }
+    \test_number:n { -000.0000 }
+    \test_number:n { 01.23 +- 001.2 }
+    \keys_set:nn { siunitx } { minimum-integer-digits = 5 }
+    \test_number:n { 0000.0001 }
+  }
+
+\TEST { Leading~zeros~do~not~change~arithmetic }
+  {
+    \keys_set:nn { siunitx }
+      { retain-leading-zeros , round-mode = places , round-precision = 2 }
+    \test_number:n { 009.995 }
+    \keys_set:nn { siunitx } { round-mode = figures }
+    \test_number:n { 001.234 }
+    \test_number:n { 1.234 }
+    \siunitx_number_parse:nN { 0000.0001 } \l_test_result_tl
+    \TYPE { \tl_to_str:V \l_test_result_tl }
+  }
+
+\TEST { Leading~zeros~in~a~quantity }
+  {
+    \keys_set:nn { siunitx } { retain-leading-zeros }
+    \hbox_set:Nn \l_test_output_box { \qty{0007.125}{\metre} }
+    \hbox_set:Nn \l_test_reference_box
+      { \qty[retain-leading-zeros=false,minimum-integer-digits=4]{7.125}{\metre} }
+    \dim_compare:nNnTF
+      { \box_wd:N \l_test_output_box } = { \box_wd:N \l_test_reference_box }
+      { \TYPE { Width~matches~the~padded~reference. } }
+      { \TYPE { Width~differs~from~the~padded~reference. } }
+  }
+
+\TEST { Leading~zeros~in~table~cells }
+  {
+    \keys_set:nn { siunitx }
+      { retain-leading-zeros , output-decimal-marker = {,} ,
+        table-alignment-mode = marker }
+    \test_cell:nn { 0000.0001 } { 4 }
+    \test_cell:nn { 01.0001 } { 2 }
+  }
+
+\END
