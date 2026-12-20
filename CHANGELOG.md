@@ -8,6 +8,11 @@ Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- Option to retain leading zeros in single numbers and table cells
+  (see issue [\#706](https://github.com/josephwright/siunitx/issues/706)).
+
 ## [v3.6.8] - 2026-12-02
 
 ### Changed

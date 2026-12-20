@@ -1528,6 +1528,7 @@ way; the options are summarised in Table~\ref{tab:opt:num:post}.
       fixed-exponent              & Integer & 0       \\
       minimum-integer-digits      & Integer & 0       \\
       minimum-decimal-digits      & Integer & 0       \\
+      retain-leading-zeros        & Switch  & false   \\
       round-direction             & Choice  & nearest \\
       round-half                  & Choice  & up      \\
       round-minimum               & Literal & 0       \\
@@ -1767,6 +1768,17 @@ used to pad numbers to a given size. This applies independent of any rounding.
   \num{0.123} \\
   \num[minimum-decimal-digits = 2]{0.123} \\
   \num[minimum-decimal-digits = 4]{0.123} \\
+\end{LaTeXdemo}
+
+\DescribeOption{retain-leading-zeros}
+Set \opt{retain-leading-zeros} to keep the leading zeros in a single number
+in \cs{num}, \cs{qty} or an \texttt{S} column. The zeros are added after
+rounding and do not affect the choice of output decimal marker.
+The \opt{minimum-integer-digits} option can still add further padding.
+\begin{LaTeXdemo}
+  \sisetup{retain-leading-zeros, output-decimal-marker = {,}}
+  \num{0000.0001} \\
+  \num{01.0001}
 \end{LaTeXdemo}
 
 \subsection{Printing numbers}
